@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application structure
+- Keep this module frontend-only with in-memory draft and saved selections; the requested sample experience must not create backend services or browser persistence.
+- Store sample catalog data separately from pure selection rules; shared rules keep management and storefront preview consistent and directly testable.
+- Use the index route for the dedicated management page and dialogs for the sample catalog and storefront preview; this preserves a single focused admin module.
