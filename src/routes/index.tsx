@@ -39,6 +39,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ProductSelection } from "@/components/product-selection";
 import {
   Dialog,
   DialogContent,
@@ -132,8 +133,6 @@ function TrendingManagement() {
   const [removeIds, setRemoveIds] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [updated, setUpdated] = useState<Date | null>(null);
-  const [catalogSearch, setCatalogSearch] = useState("");
-  const [levels, setLevels] = useState(["all", "all", "all", "all"]);
   const products = selectedProducts(ids, catalog);
   const dirty = JSON.stringify(ids) !== JSON.stringify(savedIds);
   const warning = belowRecommended(ids);
@@ -146,12 +145,6 @@ function TrendingManagement() {
   const currentPage = Math.min(page, pages);
   const visible = filtered.slice((currentPage - 1) * 6, currentPage * 6);
   const covered = new Set(products.map((p) => p.category)).size;
-  const fields = ["category", "subcategory", "level3", "level4"] as const;
-  const available = catalog.filter(
-    (p) =>
-      fields.every((field, i) => levels[i] === "all" || levels[i] === p[field]) &&
-      `${p.name} ${p.sku}`.toLowerCase().includes(catalogSearch.toLowerCase()),
-  );
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 3500);
@@ -159,8 +152,6 @@ function TrendingManagement() {
   }, [toast]);
   function openCatalog(id: string | null = null) {
     setReplaceId(id);
-    setLevels(["all", "all", "all", "all"]);
-    setCatalogSearch("");
     setCatalogOpen(true);
   }
   function selectProduct(product: Product) {
@@ -176,11 +167,6 @@ function TrendingManagement() {
     setSavedIds([...ids]);
     setUpdated(new Date());
     setToast("Trending Now changes saved for this session.");
-  }
-  function setLevel(index: number, value: string) {
-    setLevels((previous) =>
-      previous.map((item, i) => (i === index ? value : i > index ? "all" : item)),
-    );
   }
   function toggleChecked(id: string) {
     setChecked((previous) =>
@@ -682,120 +668,17 @@ function TrendingManagement() {
         </main>
       </div>
       <Dialog open={catalogOpen} onOpenChange={setCatalogOpen}>
-        <DialogContent className="catalog-dialog">
-          <DialogHeader className="modal-header">
-            <DialogTitle>
-              {replaceId ? "Replace trending product" : "Add products to Trending Now"}
-            </DialogTitle>
-            <DialogDescription>
-              {replaceId
-                ? `Replacing ${catalog.find((p) => p.id === replaceId)?.name}.`
-                : "Product catalog"}{" "}
-              · {18 - ids.length} slots available
-            </DialogDescription>
-          </DialogHeader>
-          <div className="catalog-controls">
-            <div className="search-field">
-              <Search />
-              <input
-                aria-label="Search catalog"
-                placeholder="Search products or SKU..."
-                value={catalogSearch}
-                onChange={(e) => setCatalogSearch(e.target.value)}
-              />
-            </div>
-            <div className="level-filters">
-              {fields.map((field, i) => {
-                const options = unique(
-                  catalog
-                    .filter((p) =>
-                      fields
-                        .slice(0, i)
-                        .every((parent, j) => levels[j] === "all" || levels[j] === p[parent]),
-                    )
-                    .map((p) => p[field]),
-                );
-                const label =
-                  ["Main category", "Subcategory", "3rd level category", "4th level category"][i] ??
-                  "Category";
-                return (
-                  <div key={field}>
-                    <label>{label}</label>
-                    <CategoryFilter
-                      value={levels[i] ?? "all"}
-                      onChange={(value) => setLevel(i, value)}
-                      options={options}
-                      placeholder={`All ${i === 0 ? "categories" : "options"}`}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            {!replaceId && ids.length >= 18 && (
-              <div className="limit-notice" role="alert">
-                Maximum of 18 products reached. Remove or replace a product to make room.
-              </div>
-            )}
-          </div>
-          <div className="catalog-results">
-            <div className="catalog-result-count">
-              {available.length} products found · {categories.length} main categories
-            </div>
-            {available.map((product) => (
-              <div className="catalog-row" key={product.id}>
-                <img className="product-thumb" src={product.image} alt={product.name} />
-                <div className="catalog-info">
-                  <div className="product-name">{product.name}</div>
-                  <div className="product-subcategory">
-                    {product.category} › {product.subcategory} › {product.level3} › {product.level4}
-                  </div>
-                  <div className="product-sku">{product.sku}</div>
-                </div>
-                <span className="price">{money(product.price)}</span>
-                <Button
-                  size="sm"
-                  variant={ids.includes(product.id) ? "secondary" : "outline"}
-                  disabled={ids.includes(product.id) || (!replaceId && ids.length >= 18)}
-                  onClick={() => selectProduct(product)}
-                  aria-label={`${replaceId ? "Replace with" : "Add"} ${product.name}`}
-                >
-                  {ids.includes(product.id) ? (
-                    <>
-                      <Check />
-                      Selected
-                    </>
-                  ) : replaceId ? (
-                    <>
-                      <ArrowLeftRight />
-                      Replace
-                    </>
-                  ) : (
-                    <>
-                      <Plus />
-                      Add
-                    </>
-                  )}
-                </Button>
-              </div>
-            ))}
-            {available.length === 0 && (
-              <div className="empty-state">
-                <Search />
-                <h3>No products found</h3>
-                <p>Try another search or category.</p>
-              </div>
-            )}
-          </div>
-          <div className="modal-footer">
-            <span>
-              <strong>{ids.length} / 18</strong> products selected
-            </span>
-            <Button onClick={() => setCatalogOpen(false)}>
-              Done
-              <Check />
-            </Button>
-          </div>
-        </DialogContent>
+        <ProductSelection
+          key={catalogOpen ? "open" : "closed"}
+          ids={ids}
+          replaceId={replaceId}
+          onSelect={selectProduct}
+          onDeselect={(id) => {
+            setIds((previous) => previous.filter((value) => value !== id));
+            setChecked((previous) => previous.filter((value) => value !== id));
+          }}
+          onDone={() => setCatalogOpen(false)}
+        />
       </Dialog>
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="preview-dialog">

@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,12 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Application structure
+
 - Keep this module frontend-only with in-memory draft and saved selections; the requested sample experience must not create backend services or browser persistence.
 - Store sample catalog data separately from pure selection rules; shared rules keep management and storefront preview consistent and directly testable.
 - Use the index route for the dedicated management page and dialogs for the sample catalog and storefront preview; this preserves a single focused admin module.
+- Keep catalog filtering and dependent category options in pure shared rules, and the selection interface in a focused dialog component; this makes advanced filtering and capacity behavior directly testable without backend services.

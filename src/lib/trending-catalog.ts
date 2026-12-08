@@ -49,6 +49,9 @@ export type Product = {
   stock: number;
   sku: string;
   image: string;
+  brand: string;
+  status: "Active" | "Inactive";
+  salePrice: number | null;
 };
 export const categories = [
   "Electronics",
@@ -65,7 +68,7 @@ export const categories = [
   "Bags & Travel",
   "Sports & Outdoors",
 ];
-export const catalog: Product[] = [
+const sampleProducts: Omit<Product, "brand" | "status" | "salePrice">[] = [
   {
     id: "78",
     name: "Apple MacBook Pro 14 Inch Space Grey",
@@ -535,6 +538,63 @@ export const catalog: Product[] = [
     image: image139.url,
   },
 ];
+// Sample merchandising metadata only; category paths remain unchanged until the official hierarchy is supplied.
+const sampleBrands: Record<string, string> = {
+  "78": "Apple",
+  "79": "Asus",
+  "80": "Huawei",
+  "83": "Unbranded",
+  "84": "Gigabyte",
+  "85": "Unbranded",
+  "177": "Unbranded",
+  "178": "Unbranded",
+  "179": "Unbranded",
+  "1": "Essence",
+  "2": "Unbranded",
+  "3": "Unbranded",
+  "43": "Unbranded",
+  "44": "Unbranded",
+  "45": "Unbranded",
+  "88": "Nike",
+  "89": "Nike",
+  "90": "Puma",
+  "93": "Unbranded",
+  "94": "Longines",
+  "95": "Rolex",
+  "16": "Unbranded",
+  "17": "Unbranded",
+  "18": "Unbranded",
+  "48": "Unbranded",
+  "49": "Unbranded",
+  "50": "Unbranded",
+  "11": "Annibale Colombo",
+  "12": "Annibale Colombo",
+  "13": "Unbranded",
+  "6": "Calvin Klein",
+  "7": "Chanel",
+  "8": "Dior",
+  "172": "Unbranded",
+  "173": "Heshe",
+  "174": "Prada",
+  "137": "Unbranded",
+  "138": "Unbranded",
+  "139": "Unbranded",
+};
+const sampleSalePrices: Record<string, number> = {
+  "78": 229999,
+  "83": 3199,
+  "1": 999,
+  "88": 15999,
+  "6": 5499,
+};
+export const catalog: Product[] = sampleProducts.map((product) => ({
+  ...product,
+  brand: sampleBrands[product.id] ?? "Unbranded",
+  status: ["80", "179", "95"].includes(product.id) ? "Inactive" : "Active",
+  stock: ["80", "89", "95"].includes(product.id) ? 0 : product.stock,
+  salePrice: sampleSalePrices[product.id] ?? null,
+}));
+
 export const initialSelection = [
   "78",
   "83",
