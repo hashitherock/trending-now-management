@@ -11,6 +11,17 @@ export function replaceTrending(ids: string[], oldId: string, newId: string): st
   if (!ids.includes(oldId) || ids.includes(newId)) return ids;
   return ids.map((id) => (id === oldId ? newId : id));
 }
+export function removeTrending(ids: string[], removedIds: string[]): string[] {
+  return ids.filter((id) => !removedIds.includes(id));
+}
+export function moveTrending(ids: string[], id: string, position: number): string[] {
+  if (!ids.includes(id) || !Number.isInteger(position) || position < 1 || position > ids.length) {
+    return ids;
+  }
+  const reordered = ids.filter((value) => value !== id);
+  reordered.splice(position - 1, 0, id);
+  return reordered;
+}
 export function belowRecommended(ids: string[]): boolean {
   return ids.length < RECOMMENDED_MIN;
 }

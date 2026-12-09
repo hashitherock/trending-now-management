@@ -12,3 +12,10 @@
 - [x] Verify filters, selection, saved preview, and desktop/tablet/mobile layouts.
 - [x] Apply supplied official hierarchy to dependent filters and sample product paths.
 - [x] Verify all official branches, empty categories, and saved storefront selection.
+
+## Selected-product management
+
+- [ ] Expand the table with all requested details and product viewing.
+- [ ] Add drag-and-drop and direct display-position changes with matching storefront order.
+- [ ] Add select-all, confirmed bulk removal, and confirmed clear-all without changing the catalog.
+- [ ] Verify selection rules and the complete management flow on desktop and mobile.
