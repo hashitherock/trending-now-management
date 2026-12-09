@@ -1,4 +1,5 @@
 import type { Product } from "./trending-catalog";
+import { categoryHierarchy } from "./category-hierarchy";
 
 export const MAX_TRENDING = 18;
 export const RECOMMENDED_MIN = 12;
@@ -43,18 +44,19 @@ export function emptyCatalogFilters(): CatalogFilters {
     stock: "all",
   };
 }
-export function categoryOptions(products: Product[], levels: string[], index: number): string[] {
-  const field = categoryFields[index];
-  if (!field || categoryFields.slice(0, index).some((_, i) => !levels[i] || levels[i] === "all"))
-    return [];
-  return [
-    ...new Set(
-      products
-        .filter((p) => categoryFields.slice(0, index).every((parent, i) => levels[i] === p[parent]))
-        .map((p) => p[field])
-        .filter(Boolean),
-    ),
-  ];
+export function categoryOptions(levels: string[], index: number): string[] {
+  if (!categoryFields[index]) return [];
+  let parentId = "";
+  for (let i = 0; i < index; i++) {
+    const value = levels[i];
+    if (!value || value === "all") return [];
+    const parent = categoryHierarchy.find(
+      (node) => node.parentId === parentId && node.name === value,
+    );
+    if (!parent) return [];
+    parentId = parent.id;
+  }
+  return categoryHierarchy.filter((node) => node.parentId === parentId).map((node) => node.name);
 }
 export function changeCategoryLevel(levels: string[], index: number, value: string): string[] {
   return levels.map((level, i) => (i === index ? value : i > index ? "all" : level));

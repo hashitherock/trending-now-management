@@ -37,3 +37,5 @@ use the editor.
 - Store sample catalog data separately from pure selection rules; shared rules keep management and storefront preview consistent and directly testable.
 - Use the index route for the dedicated management page and dialogs for the sample catalog and storefront preview; this preserves a single focused admin module.
 - Keep catalog filtering and dependent category options in pure shared rules, and the selection interface in a focused dialog component; this makes advanced filtering and capacity behavior directly testable without backend services.
+- Store the official hierarchy independently of sample products and derive category options from its parent IDs; empty catalog branches must remain selectable without inventing descendants.
+- Classify sample products only with official category paths and leave unmatched samples uncategorized; preserve product IDs and selections when taxonomy changes.

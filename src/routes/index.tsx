@@ -144,7 +144,9 @@ function TrendingManagement() {
   const pages = Math.max(1, Math.ceil(filtered.length / 6));
   const currentPage = Math.min(page, pages);
   const visible = filtered.slice((currentPage - 1) * 6, currentPage * 6);
-  const covered = new Set(products.map((p) => p.category)).size;
+  const covered = new Set(
+    products.map((p) => p.category).filter((value) => categories.includes(value)),
+  ).size;
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 3500);
@@ -236,7 +238,7 @@ function TrendingManagement() {
     {
       label: "Products in Catalog",
       value: catalog.length,
-      note: "Across all 13 main categories",
+      note: "Sample products · Official categories",
       icon: Package,
     },
   ];
@@ -567,9 +569,13 @@ function TrendingManagement() {
                           </div>
                         </td>
                         <td>
-                          <div className="product-category">{product.category}</div>
+                          <div className="product-category">
+                            {product.category || "Uncategorized"}
+                          </div>
                           <div className="product-subcategory">
-                            {product.subcategory} › {product.level3}
+                            {[product.subcategory, product.level3, product.level4]
+                              .filter(Boolean)
+                              .join(" › ")}
                           </div>
                         </td>
                         <td className="price">{money(product.price)}</td>
@@ -595,7 +601,7 @@ function TrendingManagement() {
                   <div className="product-tile" key={product.id}>
                     <img src={product.image} alt={product.name} />
                     <div className="product-name">{product.name}</div>
-                    <div className="product-subcategory">{product.category}</div>
+                    <div className="product-subcategory">{product.category || "Uncategorized"}</div>
                     <div className="tile-bottom">
                       <span className="price">{money(product.price)}</span>
                       {actions(product)}
@@ -701,7 +707,7 @@ function TrendingManagement() {
               {selectedProducts(savedIds, catalog).map((product) => (
                 <div className="store-product" key={product.id}>
                   <img src={product.image} alt={product.name} />
-                  <div className="product-subcategory">{product.category}</div>
+                  <div className="product-subcategory">{product.category || "Uncategorized"}</div>
                   <div className="product-name">{product.name}</div>
                   <div className="price">{money(product.price)}</div>
                 </div>

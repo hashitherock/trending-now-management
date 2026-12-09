@@ -23,16 +23,23 @@ describe("Manual Trending Now selection", () => {
     expect(belowRecommended(Array.from({ length: 11 }, (_, i) => String(i)))).toBe(true);
     expect(belowRecommended(Array.from({ length: 12 }, (_, i) => String(i)))).toBe(false);
   });
-  it("allows manual selection from all 13 main categories and category levels", () => {
-    expect(categories).toHaveLength(13);
-    for (const category of categories) {
-      const product = catalog.find((p) => p.category === category);
-      if (!product) throw new Error(`Missing category: ${category}`);
-      expect(addTrending([], product.id)).toEqual([product.id]);
-      expect(
-        product.subcategory.length > 0 && product.level3.length > 0 && product.level4.length > 0,
-      ).toBe(true);
-    }
+  it("uses the exact 13 official main categories in the supplied order", () => {
+    expect(categories).toEqual([
+      "Women's Clothing",
+      "Men's Clothing",
+      "Beauty & Makeup",
+      "Personal Care",
+      "Fashion & Lifestyle",
+      "Health & Wellness",
+      "Baby Care",
+      "Home & Kitchen",
+      "Cleaning Supplies",
+      "Stationery & Office",
+      "Pet Care",
+      "Toys & Sports",
+      "Vehicle Essentials",
+    ]);
+    expect(categoryOptions(["all", "all", "all", "all"], 0)).toEqual(categories);
   });
   it("shows only manually selected products in the storefront", () => {
     const product = catalog[0];
@@ -47,24 +54,76 @@ describe("Manual Trending Now selection", () => {
   it("prevents duplicate checkbox or button additions", () => {
     expect(addTrending(["78"], "78")).toEqual(["78"]);
   });
-  it("limits category options to the selected parents and disables unavailable levels", () => {
-    expect(categoryOptions(catalog, ["all", "all", "all", "all"], 0)).toHaveLength(13);
-    expect(categoryOptions(catalog, ["all", "all", "all", "all"], 1)).toEqual([]);
-    expect(categoryOptions(catalog, ["Electronics", "all", "all", "all"], 1)).toEqual([
-      "Computers",
+  it("offers official branches even when they contain no sample products", () => {
+    expect(categoryOptions(["Baby Care", "Diapers", "all", "all"], 2)).toEqual([
+      "Medium (5-13kg) Diapers",
+      "Large (10-16kg) Diapers",
+      "Extra Large (15+kg) Diapers",
+      "Small (3-7kg) Diapers",
+      "Newborn (2-5kg) Diapers",
     ]);
-    expect(categoryOptions(catalog, ["Electronics", "Computers", "all", "all"], 2)).toEqual([
-      "Laptops",
+    expect(categoryOptions(["Women's Clothing", "Pakistani Suits", "all", "all"], 2)).toEqual([
+      "Adan's Libas",
+      "Arham Textile",
+      "Binaas",
+      "Charizma",
+      "Guljee",
+      "Maalhar Textile",
+      "Nur",
+      "Supreme",
+      "Zebaish",
     ]);
-    expect(categoryOptions(catalog, ["Electronics", "Computers", "Laptops", "all"], 3)).toEqual([
-      "Ultrabooks",
+    expect(categoryOptions(["Women's Clothing", "Tops", "Pullovers", "all"], 3)).toEqual([
+      "O-Neck Pullovers",
     ]);
-    expect(categoryOptions(catalog, ["Electronics", "Clothing", "Shirts", "all"], 3)).toEqual([]);
+    expect(categoryOptions(["Stationery & Office", "Arts & Crafts", "all", "all"], 2)).toEqual([
+      "Color Pencils",
+    ]);
+    expect(categoryOptions(["Home & Kitchen", "Lights & Electrical", "all", "all"], 2)).toEqual([
+      "Lights",
+      "Mosquito Swatter",
+      "Electric & Multiplug",
+      "Electronics",
+    ]);
+  });
+  it("does not invent descendants or mix parent branches", () => {
+    for (const main of [
+      "Beauty & Makeup",
+      "Fashion & Lifestyle",
+      "Toys & Sports",
+      "Vehicle Essentials",
+    ]) {
+      expect(categoryOptions([main, "all", "all", "all"], 1)).toEqual([]);
+    }
+    expect(categoryOptions(["all", "all", "all", "all"], 1)).toEqual([]);
+    expect(categoryOptions(["Men's Clothing", "Tops", "Pullovers", "all"], 3)).toEqual([]);
+    expect(categoryOptions(["Women's Clothing", "Dresses", "all", "all"], 2)).toEqual([]);
   });
   it("resets dependent categories when a parent changes", () => {
     expect(
-      changeCategoryLevel(["Electronics", "Computers", "Laptops", "Ultrabooks"], 0, "Footwear"),
-    ).toEqual(["Footwear", "all", "all", "all"]);
+      changeCategoryLevel(
+        ["Women's Clothing", "Tops", "Pullovers", "O-Neck Pullovers"],
+        0,
+        "Baby Care",
+      ),
+    ).toEqual(["Baby Care", "all", "all", "all"]);
+    expect(
+      changeCategoryLevel(
+        ["Women's Clothing", "Tops", "Pullovers", "O-Neck Pullovers"],
+        1,
+        "Dresses",
+      ),
+    ).toEqual(["Women's Clothing", "Dresses", "all", "all"]);
+  });
+  it("keeps every classified sample on a valid official path and unmatched food unclassified", () => {
+    expect(catalog.filter((p) => !p.category).map((p) => p.id)).toEqual(["16", "17"]);
+    for (const product of catalog.filter((p) => p.category)) {
+      const levels = [product.category, product.subcategory, product.level3, product.level4];
+      levels.forEach((value, index) => {
+        if (value) expect(categoryOptions(levels, index)).toContain(value);
+        else expect(levels.slice(index).every((level) => level === "")).toBe(true);
+      });
+    }
   });
   it("searches product names separately from ID and SKU", () => {
     expect(
@@ -109,9 +168,9 @@ describe("Manual Trending Now selection", () => {
     expect(
       filterCatalog(catalog, {
         ...emptyCatalogFilters(),
-        levels: ["Electronics", "Computers", "Laptops", "Ultrabooks"],
+        levels: ["Personal Care", "Women's Care", "Women's Perfume", "all"],
       }).map((p) => p.id),
-    ).toEqual(["78", "79", "80"]);
+    ).toEqual(["7", "8"]);
     expect(filterCatalog(catalog, emptyCatalogFilters())).toHaveLength(39);
   });
 });

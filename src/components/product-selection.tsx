@@ -172,7 +172,7 @@ export function ProductSelection({
           {advanced && (
             <div className="advanced-filter-grid">
               {categoryFields.map((field, index) => {
-                const options = categoryOptions(catalog, draft.levels, index);
+                const options = categoryOptions(draft.levels, index);
                 return (
                   <FilterSelect
                     key={field}
@@ -266,7 +266,7 @@ export function ProductSelection({
         <section className="advanced-catalog-results" aria-label="Catalog products">
           <div className="catalog-result-count">
             <span>{results.length} products found</span>
-            <span>13 main categories · Sample hierarchy</span>
+            <span>13 main categories · Official hierarchy</span>
           </div>
           {full && !replaceId && (
             <p className="limit-notice" role="alert">

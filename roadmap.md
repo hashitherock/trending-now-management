@@ -10,4 +10,5 @@
 - [x] Add name, ID/SKU, dependent category, brand, status, price, and stock filters.
 - [x] Add detailed catalog products, checkbox selection, counter, and capacity safeguards.
 - [x] Verify filters, selection, saved preview, and desktop/tablet/mobile layouts.
-- [ ] Apply official 13-category hierarchy (waiting for the user's hierarchy file; current sample categories remain unchanged).
+- [x] Apply supplied official hierarchy to dependent filters and sample product paths.
+- [x] Verify all official branches, empty categories, and saved storefront selection.
