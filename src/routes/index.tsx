@@ -1,14 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  ArrowLeftRight,
   ArrowUpRight,
   Bell,
   Boxes,
-  Check,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleHelp,
   ClipboardList,
@@ -16,13 +13,9 @@ import {
   FolderTree,
   Home,
   LayoutDashboard,
-  LayoutGrid,
-  List,
   Menu,
   Package,
-  Plus,
   Save,
-  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -40,6 +33,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductSelection } from "@/components/product-selection";
+import { SelectedTrendingProducts } from "@/components/selected-trending-products";
 import {
   Dialog,
   DialogContent,
@@ -47,18 +41,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { catalog, categories, initialSelection, type Product } from "@/lib/trending-catalog";
 import {
   addTrending,
   belowRecommended,
-  MAX_TRENDING,
+  moveTrending,
+  removeTrending,
   replaceTrending,
   selectedProducts,
 } from "@/lib/trending-rules";
@@ -84,49 +72,12 @@ export const Route = createFileRoute("/")({
   component: TrendingManagement,
 });
 
-function CategoryFilter({
-  value,
-  onChange,
-  options,
-  placeholder,
-  disabled = false,
-  className = "",
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: string[];
-  placeholder: string;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger aria-label={placeholder} className={className}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">{placeholder}</SelectItem>
-        {options.map((option) => (
-          <SelectItem key={option} value={option}>
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 const money = (price: number) => `৳ ${price.toLocaleString("en-BD")}`;
-const unique = (values: string[]) => [...new Set(values)];
 
 function TrendingManagement() {
   const [ids, setIds] = useState(initialSelection);
   const [savedIds, setSavedIds] = useState(initialSelection);
   const [collapsed, setCollapsed] = useState(false);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState<"list" | "grid">("list");
-  const [checked, setChecked] = useState<string[]>([]);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -136,14 +87,6 @@ function TrendingManagement() {
   const products = selectedProducts(ids, catalog);
   const dirty = JSON.stringify(ids) !== JSON.stringify(savedIds);
   const warning = belowRecommended(ids);
-  const filtered = products.filter(
-    (p) =>
-      (category === "all" || p.category === category) &&
-      `${p.name} ${p.sku}`.toLowerCase().includes(search.toLowerCase()),
-  );
-  const pages = Math.max(1, Math.ceil(filtered.length / 6));
-  const currentPage = Math.min(page, pages);
-  const visible = filtered.slice((currentPage - 1) * 6, currentPage * 6);
   const covered = new Set(
     products.map((p) => p.category).filter((value) => categories.includes(value)),
   ).size;
@@ -169,36 +112,6 @@ function TrendingManagement() {
     setSavedIds([...ids]);
     setUpdated(new Date());
     setToast("Trending Now changes saved for this session.");
-  }
-  function toggleChecked(id: string) {
-    setChecked((previous) =>
-      previous.includes(id) ? previous.filter((x) => x !== id) : [...previous, id],
-    );
-  }
-  function actions(product: Product) {
-    return (
-      <div className="row-actions">
-        <Button
-          variant="ghost"
-          size="icon"
-          title={`Replace ${product.name}`}
-          aria-label={`Replace ${product.name}`}
-          onClick={() => openCatalog(product.id)}
-        >
-          <ArrowLeftRight />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="remove-button"
-          title={`Remove ${product.name}`}
-          aria-label={`Remove ${product.name}`}
-          onClick={() => setRemoveIds([product.id])}
-        >
-          <Trash2 />
-        </Button>
-      </div>
-    );
   }
   const summary = [
     {
@@ -428,227 +341,16 @@ function TrendingManagement() {
               <progress value={ids.length} max={18} aria-label="Collection capacity" />
             </div>
           </div>
-          <section className="products-section" aria-label="Selected trending products">
-            <div className="section-heading">
-              <div>
-                <div className="section-title">
-                  <h2>Selected Trending Products</h2>
-                  <span className="count-badge">{ids.length} products</span>
-                </div>
-                <p>Your handpicked products for the Trending Now section.</p>
-              </div>
-              <Button onClick={() => openCatalog()} disabled={ids.length >= MAX_TRENDING}>
-                <Plus />
-                Add Products
-              </Button>
-            </div>
-            <div className="table-filters">
-              <div className="search-field">
-                <Search />
-                <input
-                  aria-label="Search selected products"
-                  placeholder="Search by product name or SKU..."
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </div>
-              <CategoryFilter
-                value={category}
-                onChange={(value) => {
-                  setCategory(value);
-                  setPage(1);
-                }}
-                options={categories}
-                placeholder="All Categories"
-                className="category-select"
-              />
-              <div className="filter-end">
-                <div className="view-switch">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="List view"
-                    title="List view"
-                    aria-pressed={view === "list"}
-                    onClick={() => setView("list")}
-                  >
-                    <List />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Grid view"
-                    title="Grid view"
-                    aria-pressed={view === "grid"}
-                    onClick={() => setView("grid")}
-                  >
-                    <LayoutGrid />
-                  </Button>
-                </div>
-              </div>
-            </div>
-            {checked.length > 0 && (
-              <div className="bulk-bar">
-                <span>{checked.length} selected</span>
-                <Button variant="ghost" size="sm" onClick={() => setRemoveIds(checked)}>
-                  <Trash2 />
-                  Remove selected
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Clear selection"
-                  onClick={() => setChecked([])}
-                >
-                  <X />
-                </Button>
-              </div>
-            )}
-            {visible.length === 0 ? (
-              <div className="empty-state">
-                <Package />
-                <h3>{ids.length ? "No matching products" : "Your collection is empty"}</h3>
-                <p>
-                  {ids.length
-                    ? "Try a different search or category."
-                    : "Select your first product from the catalog."}
-                </p>
-              </div>
-            ) : view === "list" ? (
-              <div className="table-wrap">
-                <table className="product-table">
-                  <thead>
-                    <tr>
-                      <th>
-                        <input
-                          type="checkbox"
-                          className="table-check"
-                          aria-label="Select all visible products"
-                          checked={
-                            visible.length > 0 && visible.every((p) => checked.includes(p.id))
-                          }
-                          onChange={(e) =>
-                            setChecked(
-                              e.target.checked
-                                ? unique([...checked, ...visible.map((p) => p.id)])
-                                : checked.filter((id) => !visible.some((p) => p.id === id)),
-                            )
-                          }
-                        />
-                      </th>
-                      <th>PRODUCT</th>
-                      <th>CATEGORY</th>
-                      <th>PRICE</th>
-                      <th>STOCK STATUS</th>
-                      <th>POSITION</th>
-                      <th>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.map((product) => (
-                      <tr key={product.id}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            className="table-check"
-                            aria-label={`Select ${product.name}`}
-                            checked={checked.includes(product.id)}
-                            onChange={() => toggleChecked(product.id)}
-                          />
-                        </td>
-                        <td>
-                          <div className="product-info">
-                            <img className="product-thumb" src={product.image} alt={product.name} />
-                            <div>
-                              <div className="product-name">{product.name}</div>
-                              <div className="product-sku">SKU: {product.sku}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="product-category">
-                            {product.category || "Uncategorized"}
-                          </div>
-                          <div className="product-subcategory">
-                            {[product.subcategory, product.level3, product.level4]
-                              .filter(Boolean)
-                              .join(" › ")}
-                          </div>
-                        </td>
-                        <td className="price">{money(product.price)}</td>
-                        <td>
-                          <span className={`stock-badge ${product.stock === 0 ? "out" : ""}`}>
-                            {product.stock ? "In stock" : "Out of stock"}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="order-number">
-                            {String(ids.indexOf(product.id) + 1).padStart(2, "0")}
-                          </span>
-                        </td>
-                        <td>{actions(product)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="product-grid">
-                {visible.map((product) => (
-                  <div className="product-tile" key={product.id}>
-                    <img src={product.image} alt={product.name} />
-                    <div className="product-name">{product.name}</div>
-                    <div className="product-subcategory">{product.category || "Uncategorized"}</div>
-                    <div className="tile-bottom">
-                      <span className="price">{money(product.price)}</span>
-                      {actions(product)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="table-footer">
-              <span>
-                Showing {filtered.length ? (currentPage - 1) * 6 + 1 : 0}–
-                {Math.min(currentPage * 6, filtered.length)} of {filtered.length} products
-              </span>
-              <div className="pagination">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Previous page"
-                  disabled={currentPage === 1}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  <ChevronLeft />
-                </Button>
-                {Array.from({ length: pages }, (_, i) => (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    key={i}
-                    className={currentPage === i + 1 ? "current-page" : ""}
-                    aria-label={`Page ${i + 1}`}
-                    onClick={() => setPage(i + 1)}
-                  >
-                    {i + 1}
-                  </Button>
-                ))}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Next page"
-                  disabled={currentPage === pages}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  <ChevronRight />
-                </Button>
-              </div>
-            </div>
-          </section>
+          <SelectedTrendingProducts
+            products={products}
+            onAdd={() => openCatalog()}
+            onReplace={openCatalog}
+            onRemove={setRemoveIds}
+            onMove={(id, position) => {
+              setIds((previous) => moveTrending(previous, id, position));
+              setToast("Display order updated.");
+            }}
+          />
           <footer className="page-footnote">
             <span>
               <ShieldCheck />
@@ -660,7 +362,6 @@ function TrendingManagement() {
                 size="sm"
                 onClick={() => {
                   setIds([...savedIds]);
-                  setChecked([]);
                   setToast("Unsaved changes discarded.");
                 }}
               >
@@ -681,7 +382,6 @@ function TrendingManagement() {
           onSelect={selectProduct}
           onDeselect={(id) => {
             setIds((previous) => previous.filter((value) => value !== id));
-            setChecked((previous) => previous.filter((value) => value !== id));
           }}
           onDone={() => setCatalogOpen(false)}
         />
@@ -691,7 +391,7 @@ function TrendingManagement() {
           <div className="preview-store-header">
             <div className="logo">SHOLOK</div>
             <span>Shopping</span>
-            <span>Sample storefront · Saved collection</span>
+            <span>Sample storefront · Current collection</span>
           </div>
           <div className="preview-body">
             <DialogHeader className="preview-title">
@@ -700,11 +400,11 @@ function TrendingManagement() {
                 Trending Now
               </DialogTitle>
               <DialogDescription className="sr-only">
-                Saved manually selected products in the sample storefront.
+                Current manually selected products in display order.
               </DialogDescription>
             </DialogHeader>
             <div className="preview-grid">
-              {selectedProducts(savedIds, catalog).map((product) => (
+              {selectedProducts(ids, catalog).map((product) => (
                 <div className="store-product" key={product.id}>
                   <img src={product.image} alt={product.name} />
                   <div className="product-subcategory">{product.category || "Uncategorized"}</div>
@@ -713,7 +413,7 @@ function TrendingManagement() {
                 </div>
               ))}
             </div>
-            {savedIds.length === 0 && (
+            {ids.length === 0 && (
               <div className="empty-state">
                 <ShoppingBag />
                 <h3>No trending products selected</h3>
@@ -722,7 +422,7 @@ function TrendingManagement() {
           </div>
           <div className="modal-footer">
             <span>
-              {savedIds.length} handpicked products{dirty ? " · Unsaved changes not shown" : ""}
+              {ids.length} handpicked products{dirty ? " · Unsaved changes" : ""}
             </span>
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Back to management
@@ -739,7 +439,9 @@ function TrendingManagement() {
         <DialogContent className="confirm-dialog">
           <DialogHeader>
             <DialogTitle>
-              Remove {removeIds.length === 1 ? "this product" : `${removeIds.length} products`}?
+              {removeIds.length === ids.length
+                ? "Clear all trending products?"
+                : `Remove ${removeIds.length === 1 ? "this product" : `${removeIds.length} products`}?`}
             </DialogTitle>
             <DialogDescription>
               These products will be removed from your Trending Now selection. The catalog will not
@@ -753,8 +455,7 @@ function TrendingManagement() {
             <Button
               variant="destructive"
               onClick={() => {
-                setIds((previous) => previous.filter((id) => !removeIds.includes(id)));
-                setChecked((previous) => previous.filter((id) => !removeIds.includes(id)));
+                setIds((previous) => removeTrending(previous, removeIds));
                 setRemoveIds([]);
                 setToast("Products removed from your selection.");
               }}

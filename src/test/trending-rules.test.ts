@@ -4,6 +4,8 @@ import {
   addTrending,
   belowRecommended,
   replaceTrending,
+  removeTrending,
+  moveTrending,
   selectedProducts,
   categoryOptions,
   changeCategoryLevel,
@@ -50,6 +52,52 @@ describe("Manual Trending Now selection", () => {
   it("replaces a product without increasing the selection or creating duplicates", () => {
     expect(replaceTrending(["a", "b"], "a", "c")).toEqual(["c", "b"]);
     expect(replaceTrending(["a", "b"], "a", "b")).toEqual(["a", "b"]);
+  });
+  it("changes display position and gives the storefront exactly that order", () => {
+    const ids = ["78", "79", "80"];
+    const result = moveTrending(ids, "80", 1);
+    expect(result).toEqual(["80", "78", "79"]);
+    expect(selectedProducts(result, catalog).map((product) => product.id)).toEqual([
+      "80",
+      "78",
+      "79",
+    ]);
+    expect(moveTrending(result, "80", 3)).toEqual(["78", "79", "80"]);
+    expect(ids).toEqual(["78", "79", "80"]);
+  });
+  it("rejects invalid positions without losing selected products", () => {
+    for (const position of [0, 4, 1.5, NaN]) {
+      expect(moveTrending(["78", "79", "80"], "79", position)).toEqual(["78", "79", "80"]);
+    }
+    expect(moveTrending(["78", "79"], "missing", 1)).toEqual(["78", "79"]);
+  });
+  it("removes only selected IDs and immediately frees a slot and excludes them from the storefront", () => {
+    const ids = catalog.slice(0, 18).map((product) => product.id);
+    const first = ids[0];
+    if (!first) throw new Error("Empty selection");
+    const result = removeTrending(ids, [first]);
+    expect(result).toHaveLength(17);
+    expect(18 - result.length).toBe(1);
+    expect(selectedProducts(result, catalog).some((product) => product.id === first)).toBe(false);
+    expect(catalog.some((product) => product.id === first)).toBe(true);
+    expect(ids).toHaveLength(18);
+  });
+  it("bulk removes selected products and preserves the order of remaining products", () => {
+    expect(removeTrending(["78", "79", "80", "83"], ["79", "83"])).toEqual(["78", "80"]);
+  });
+  it("clears every trending product without modifying the original catalog", () => {
+    const snapshot = JSON.stringify(catalog);
+    const ids = catalog.slice(0, 12).map((product) => product.id);
+    const result = removeTrending(ids, ids);
+    expect(result).toEqual([]);
+    expect(selectedProducts(result, catalog)).toEqual([]);
+    expect(catalog).toHaveLength(39);
+    expect(JSON.stringify(catalog)).toBe(snapshot);
+  });
+  it("replacement preserves display position and does not modify catalog records", () => {
+    const snapshot = JSON.stringify(catalog);
+    expect(replaceTrending(["78", "79", "80"], "79", "177")).toEqual(["78", "177", "80"]);
+    expect(JSON.stringify(catalog)).toBe(snapshot);
   });
   it("prevents duplicate checkbox or button additions", () => {
     expect(addTrending(["78"], "78")).toEqual(["78"]);

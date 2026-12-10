@@ -15,7 +15,7 @@
 
 ## Selected-product management
 
-- [ ] Expand the table with all requested details and product viewing.
-- [ ] Add drag-and-drop and direct display-position changes with matching storefront order.
-- [ ] Add select-all, confirmed bulk removal, and confirmed clear-all without changing the catalog.
-- [ ] Verify selection rules and the complete management flow on desktop and mobile.
+- [x] Expand the table with all requested details and product viewing.
+- [x] Add drag-and-drop and direct display-position changes with matching storefront order.
+- [x] Add select-all, confirmed bulk removal, and confirmed clear-all without changing the catalog.
+- [x] Verify selection rules and the complete management flow on desktop and mobile.
