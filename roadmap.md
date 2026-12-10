@@ -19,3 +19,9 @@
 - [x] Add drag-and-drop and direct display-position changes with matching storefront order.
 - [x] Add select-all, confirmed bulk removal, and confirmed clear-all without changing the catalog.
 - [x] Verify selection rules and the complete management flow on desktop and mobile.
+
+## Daily update management
+
+- [ ] Separate saved drafts from published products with browser-only demo persistence.
+- [ ] Add manual publish confirmation, reset, cancel, and draft/published previews.
+- [ ] Add dated activity history and verify repeated updates and reloads.

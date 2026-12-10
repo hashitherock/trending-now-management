@@ -33,11 +33,13 @@ use the editor.
 
 ## Application structure
 
-- Keep this module frontend-only with in-memory draft and saved selections; the requested sample experience must not create backend services or browser persistence.
+- Keep this module frontend-only; hydrate saved drafts, published selections, and publish history from demo LocalStorage after mount, never create backend services.
 - Store sample catalog data separately from pure selection rules; shared rules keep management and storefront preview consistent and directly testable.
 - Use the index route for the dedicated management page and dialogs for the sample catalog and storefront preview; this preserves a single focused admin module.
 - Keep catalog filtering and dependent category options in pure shared rules, and the selection interface in a focused dialog component; this makes advanced filtering and capacity behavior directly testable without backend services.
 - Store the official hierarchy independently of sample products and derive category options from its parent IDs; empty catalog branches must remain selectable without inventing descendants.
 - Classify sample products only with official category paths and leave unmatched samples uncategorized; preserve product IDs and selections when taxonomy changes.
 - Keep selected-product controls in a focused component and use shared immutable ID-only rules for removal and ordering; catalog records must never be mutated.
-- Render the storefront preview from the current selection order while keeping saved IDs as the session's discard checkpoint; removals and ordering must be visible immediately.
+- Keep draft preview separate from the published storefront; save establishes a reset checkpoint, while explicit confirmed publishing updates the storefront and activity history.
+
+- Keep daily update transitions and storage validation in pure rules with a focused browser hook; this makes unlimited manual publishing and corrupt-storage recovery directly testable.

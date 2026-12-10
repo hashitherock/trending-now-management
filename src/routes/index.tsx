@@ -30,8 +30,12 @@ import {
   CalendarDays,
   AlertTriangle,
   Undo2,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDailyUpdates } from "@/hooks/use-daily-updates";
+import { recordReplacement, summarizeUpdate } from "@/lib/daily-updates";
+import { PublishConfirmation, UpdateHistory } from "@/components/daily-update-management";
 import { ProductSelection } from "@/components/product-selection";
 import { SelectedTrendingProducts } from "@/components/selected-trending-products";
 import {
@@ -41,7 +45,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { catalog, categories, initialSelection, type Product } from "@/lib/trending-catalog";
+import { catalog, categories, type Product } from "@/lib/trending-catalog";
 import {
   addTrending,
   belowRecommended,
@@ -75,15 +79,24 @@ export const Route = createFileRoute("/")({
 const money = (price: number) => `৳ ${price.toLocaleString("en-BD")}`;
 
 function TrendingManagement() {
-  const [ids, setIds] = useState(initialSelection);
-  const [savedIds, setSavedIds] = useState(initialSelection);
+  const { state, ids, setIds, pairs, setPairs, ready, storageError, save: saveDraft, publish, reset } = useDailyUpdates();
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"draft" | "published">("draft");
   const [collapsed, setCollapsed] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [replaceId, setReplaceId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [removeIds, setRemoveIds] = useState<string[]>([]);
   const [toast, setToast] = useState("");
-  const [updated, setUpdated] = useState<Date | null>(null);
+  const updated = state.savedAt ? new Date(state.savedAt) : null;
+  const savedIds = state.savedIds;
+  const unpublished = JSON.stringify(ids) !== JSON.stringify(state.publishedIds);
+  const previewIds = previewMode === "draft" ? ids : state.publishedIds;
+  const publishSummary = summarizeUpdate(state.publishedIds, ids, pairs);
+  function openPreview(mode: "draft" | "published") {
+    setPreviewMode(mode);
+    setPreviewOpen(true);
+  }
   const products = selectedProducts(ids, catalog);
   const dirty = JSON.stringify(ids) !== JSON.stringify(savedIds);
   const warning = belowRecommended(ids);
@@ -101,7 +114,9 @@ function TrendingManagement() {
   }
   function selectProduct(product: Product) {
     if (replaceId) {
+      if (!ids.includes(replaceId) || ids.includes(product.id)) return;
       setIds((previous) => replaceTrending(previous, replaceId, product.id));
+      setPairs((previous) => recordReplacement(previous, replaceId, product.id));
       setCatalogOpen(false);
       setToast("Product replaced. Save changes when you’re ready.");
     } else {
@@ -109,9 +124,8 @@ function TrendingManagement() {
     }
   }
   function save() {
-    setSavedIds([...ids]);
-    setUpdated(new Date());
-    setToast("Trending Now changes saved for this session.");
+    saveDraft();
+    setToast("Draft saved. Publish when you’re ready to update the storefront.");
   }
   const summary = [
     {
@@ -143,7 +157,7 @@ function TrendingManagement() {
         : "07 Dec 2026",
       note: updated
         ? updated.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) +
-          " · This session"
+          " · Last saved"
         : "09:30 AM · Sample collection",
       icon: CalendarDays,
       date: true,
@@ -242,7 +256,7 @@ function TrendingManagement() {
             <span className="topbar-title">Your store, at a glance.</span>
           </div>
           <div className="topbar-right">
-            <Button variant="ghost" className="topbar-title" onClick={() => setPreviewOpen(true)}>
+            <Button variant="ghost" className="topbar-title" onClick={() => openPreview("published")}>
               View store <ArrowUpRight />
             </Button>
             <Button
@@ -286,17 +300,16 @@ function TrendingManagement() {
               </div>
               <p>A handpicked collection. The right products, in the spotlight.</p>
             </div>
-            <div className="heading-actions">
-              <Button variant="outline" onClick={() => setPreviewOpen(true)}>
-                <Eye />
-                Preview on Store
-              </Button>
-              <Button onClick={save} disabled={!dirty}>
-                <Save />
-                Save Changes
-              </Button>
+            <div className="heading-actions daily-actions">
+              <Button variant="outline" onClick={() => openPreview("draft")} disabled={!ready}><Eye />Preview Frontend</Button>
+              <Button variant="outline" onClick={save} disabled={!ready || !dirty}><Save />Save Changes</Button>
+              <Button onClick={() => setPublishOpen(true)} disabled={!ready || !unpublished}><Upload />Publish Trending Now</Button>
+              <Button variant="outline" disabled={!ready || !dirty} onClick={() => { reset(); setToast("Changes reset to your last saved draft."); }}><Undo2 />Reset Changes</Button>
+              <Button variant="ghost" disabled={!ready || !dirty} onClick={() => { reset(); setCatalogOpen(false); setPublishOpen(false); setPreviewOpen(false); setRemoveIds([]); setToast("Editing canceled. Last saved draft restored."); }}><X />Cancel</Button>
             </div>
           </div>
+          {storageError && <p className="daily-storage-warning" role="alert">{storageError}</p>}
+          <div className="daily-status"><span>{dirty ? "Unsaved draft" : "Draft saved"}</span><span>{unpublished ? "Unpublished changes" : "Storefront up to date"}</span><Button variant="link" size="sm" onClick={() => openPreview("published")}>View published storefront<ArrowUpRight /></Button></div>
           <section className="summary-grid" aria-label="Trending Now summary">
             {summary.map((item) => (
               <div className="summary-card" key={item.label}>
@@ -351,17 +364,18 @@ function TrendingManagement() {
               setToast("Display order updated.");
             }}
           />
+          <UpdateHistory history={state.history} />
           <footer className="page-footnote">
             <span>
               <ShieldCheck />
-              {dirty ? "You have unsaved changes." : "All changes saved."} Sample session only.
+              {dirty ? "You have unsaved changes." : "All changes saved."} Browser-only demo.
             </span>
             {dirty ? (
               <Button
                 variant="link"
                 size="sm"
                 onClick={() => {
-                  setIds([...savedIds]);
+                  reset();
                   setToast("Unsaved changes discarded.");
                 }}
               >
@@ -391,7 +405,7 @@ function TrendingManagement() {
           <div className="preview-store-header">
             <div className="logo">SHOLOK</div>
             <span>Shopping</span>
-            <span>Sample storefront · Current collection</span>
+            <span>{previewMode === "draft" ? "Draft preview" : "Published storefront"}</span>
           </div>
           <div className="preview-body">
             <DialogHeader className="preview-title">
@@ -400,11 +414,11 @@ function TrendingManagement() {
                 Trending Now
               </DialogTitle>
               <DialogDescription className="sr-only">
-                Current manually selected products in display order.
+                {previewMode === "draft" ? "Draft products in display order." : "Latest published products in display order."}
               </DialogDescription>
             </DialogHeader>
             <div className="preview-grid">
-              {selectedProducts(ids, catalog).map((product) => (
+              {selectedProducts(previewIds, catalog).map((product) => (
                 <div className="store-product" key={product.id}>
                   <img src={product.image} alt={product.name} />
                   <div className="product-subcategory">{product.category || "Uncategorized"}</div>
@@ -413,7 +427,7 @@ function TrendingManagement() {
                 </div>
               ))}
             </div>
-            {ids.length === 0 && (
+            {previewIds.length === 0 && (
               <div className="empty-state">
                 <ShoppingBag />
                 <h3>No trending products selected</h3>
@@ -422,7 +436,7 @@ function TrendingManagement() {
           </div>
           <div className="modal-footer">
             <span>
-              {ids.length} handpicked products{dirty ? " · Unsaved changes" : ""}
+              {previewIds.length} handpicked products · {previewMode === "draft" ? "Draft preview" : "Published"}
             </span>
             <Button variant="outline" onClick={() => setPreviewOpen(false)}>
               Back to management
@@ -430,6 +444,7 @@ function TrendingManagement() {
           </div>
         </DialogContent>
       </Dialog>
+      <PublishConfirmation open={publishOpen} onOpenChange={setPublishOpen} summary={publishSummary} onPublish={() => { publish(); setPublishOpen(false); setToast("Trending Now published. The storefront is up to date."); }} />
       <Dialog
         open={removeIds.length > 0}
         onOpenChange={(open) => {
